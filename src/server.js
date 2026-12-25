@@ -8,6 +8,8 @@ import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "./config/auth.js";
 import { createIndexes } from "./config/indexes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
+import listingsRoutes from "./modules/listings/listings.routes.js";
+
 
 
 
@@ -35,6 +37,7 @@ app.all("/api/auth/*splat", (req, res) => {
 // 3. Body parser with size limit (prevents huge payload attacks)
 app.use(express.json({ limit: "1mb" }));
 
+
 // 4. Global rate limiter
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -55,7 +58,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/categories", categoriesRoutes);
-
+app.use("/api/listings", listingsRoutes);
 
 // 6. 404 handler for unknown routes
 app.use((req, res) => {
