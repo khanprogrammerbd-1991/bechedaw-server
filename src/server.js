@@ -4,6 +4,9 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { connectDB } from "./config/db.js";
+import { toNodeHandler } from "better-auth/node";
+import { getAuth } from "./config/auth.js";
+
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -18,6 +21,12 @@ app.use(
     credentials: true,
   })
 );
+
+// 2b. Better Auth routes (must be before express.json)
+app.all("/api/auth/*splat", (req, res) => {
+  return toNodeHandler(getAuth())(req, res);
+});
+
 
 // 3. Body parser with size limit (prevents huge payload attacks)
 app.use(express.json({ limit: "1mb" }));
