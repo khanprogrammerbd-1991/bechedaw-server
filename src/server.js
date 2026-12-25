@@ -1,0 +1,74 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import { connectDB } from "./config/db.js";
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// 1. Security headers
+app.use(helmet());
+
+// 2. Strict CORS
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL,
+    credentials: true,
+  })
+);
+
+// 3. Body parser with size limit (prevents huge payload attacks)
+app.use(express.json({ limit: "1mb" }));
+
+// 4. Global rate limiter
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests. Try again later." },
+});
+app.use("/api", limiter);
+
+// 5. Health check route
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Bechedaw API is running",
+    environment: process.env.NODE_ENV || "development",
+  });
+});
+
+// 6. 404 handler for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+
+// 7. Global error handler (hides stack traces in production)
+app.use((err, req, res, next) => {
+  console.error("Server Error:", err.message);
+  res.status(err.status || 500).json({
+    success: false,
+    message:
+      process.env.NODE_ENV === "production"
+        ? "Internal server error"
+        : err.message,
+  });
+});
+
+// 8. Connect DB first, then start listening
+async function startServer() {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
