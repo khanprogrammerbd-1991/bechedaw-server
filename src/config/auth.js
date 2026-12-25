@@ -51,7 +51,28 @@ export function getAuth() {
         },
       }),
     ],
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const safeRole = user.role === "seller" ? "seller" : "user";
+            const sellerStatus = safeRole === "seller" ? "pending" : "none";
+
+            return {
+              data: {
+                ...user,
+                role: safeRole,
+                sellerStatus,
+                isBanned: false,
+              },
+            };
+          },
+        },
+      },
+    },
+
   });
+  
 
   return authInstance;
 }
