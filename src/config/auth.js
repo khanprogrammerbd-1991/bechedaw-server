@@ -50,7 +50,7 @@ export function getAuth() {
           expirationTime: "7d",
         },
       }),
-    ],
+    ], 
     databaseHooks: {
       user: {
         create: {

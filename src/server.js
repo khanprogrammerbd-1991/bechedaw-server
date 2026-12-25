@@ -6,6 +6,10 @@ import { rateLimit } from "express-rate-limit";
 import { connectDB } from "./config/db.js";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "./config/auth.js";
+import { createIndexes } from "./config/indexes.js";
+import categoriesRoutes from "./modules/categories/categories.routes.js";
+
+
 
 
 const app = express();
@@ -50,6 +54,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api/categories", categoriesRoutes);
+
+
 // 6. 404 handler for unknown routes
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });
@@ -70,7 +77,9 @@ app.use((err, req, res, next) => {
 // 8. Connect DB first, then start listening
 async function startServer() {
   try {
-    await connectDB();
+    await connectDB(); // Ensure DB connection is established before starting the server
+    // Runs right after connection so all unique constraints and search indexes are active before Express accepts a single request.
+    await createIndexes(); // Ensure indexes are created before the server starts
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
