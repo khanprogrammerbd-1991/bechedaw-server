@@ -115,26 +115,28 @@ router.get("/", async (req, res, next) => {
     } = req.query;
 
     const db = getDB();
-    const filter = { status: "approved" };
+    const filter = { status: "approved" }; // Only fetch approved listings
 
+    // Text search for title and description
     if (search && typeof search === "string" && search.trim()) {
       filter.$text = { $search: search.trim() };
     }
-
+// Filter by categoryId if provided and valid
     if (categoryId && ObjectId.isValid(categoryId)) {
       filter.categoryId = new ObjectId(categoryId);
     }
-
+// Filter by price range if minPrice or maxPrice is provided
     if (minPrice !== undefined || maxPrice !== undefined) {
       filter.price = {};
       const min = Number(minPrice);
       const max = Number(maxPrice);
-      if (!Number.isNaN(min) && min >= 0) filter.price.$gte = min;
+      if (!Number.isNaN(min) && min >= 0) filter.price.$gte = min; // Ensure minPrice is a non-negative number
       if (!Number.isNaN(max) && max >= 0) filter.price.$lte = max;
-      if (Object.keys(filter.price).length === 0) delete filter.price;
+      if (Object.keys(filter.price).length === 0) delete filter.price; // Remove price filter if both min and max are invalid
     }
 
-    const allowedConditions = ["new", "like-new", "used", "refurbished"];
+    // Filter by condition if provided and valid
+    const allowedConditions = ["new", "like-new", "used", "refurbished"]; // only allow 04 valid conditions
     if (condition && allowedConditions.includes(condition)) {
       filter.condition = condition;
     }
@@ -146,16 +148,18 @@ router.get("/", async (req, res, next) => {
     if (featured === "true") {
       filter.isFeatured = true;
     }
+// Determine sorting based on sortBy parameter
+    let sortQuery = { createdAt: -1 }; // Default sorting: newest first
+    if (sortBy === "price_asc") sortQuery = { price: 1 }; // Sort by price ascending
+    if (sortBy === "price_desc") sortQuery = { price: -1 }; // Sort by price descending
+    if (sortBy === "popular") sortQuery = { views: -1 }; // Sort by popularity (views)
 
-    let sortQuery = { createdAt: -1 };
-    if (sortBy === "price_asc") sortQuery = { price: 1 };
-    if (sortBy === "price_desc") sortQuery = { price: -1 };
-    if (sortBy === "popular") sortQuery = { views: -1 };
+    // Pagination logic
+    const safePage = Math.max(1, parseInt(page, 10) || 1); // Ensure page is at least 1
+    const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 12)); // Ensure limit is between 1 and 50
+    const skip = (safePage - 1) * safeLimit; // Calculate how many documents to skip based on the current page and limit
 
-    const safePage = Math.max(1, parseInt(page, 10) || 1);
-    const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 12));
-    const skip = (safePage - 1) * safeLimit;
-
+    // Fetch listings and total count in parallel for efficiency
     const [listings, totalCount] = await Promise.all([
       db
         .collection("listings")
@@ -166,7 +170,7 @@ router.get("/", async (req, res, next) => {
         .toArray(),
       db.collection("listings").countDocuments(filter),
     ]);
-
+// Return the listings along with pagination info
     res.status(200).json({
       success: true,
       data: listings,
@@ -182,6 +186,104 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+// Public: get single approved listing details & increment views
+router.get("/:id", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid listing ID." });
+    }
+
+    const db = getDB();
+    const listing = await db.collection("listings").findOneAndUpdate(
+      { _id: new ObjectId(id), status: "approved" },
+      { $inc: { views: 1 } },
+      { returnDocument: "after" }
+    );
+
+    if (!listing) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Listing not found." });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: listing,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Admin only: approve, reject, or feature/unfeature a listing
+router.patch(
+  "/:id/status",
+  verifyAuth,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
+
+      if (!ObjectId.isValid(id)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid listing ID." });
+      }
+
+      const { status, isFeatured } = req.body;
+      const updateDoc = { updatedAt: new Date() };
+
+      const allowedStatuses = ["pending", "approved", "rejected", "sold", "active"];
+      if (status !== undefined) {
+        if (!allowedStatuses.includes(status)) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid status value.",
+          });
+        }
+        updateDoc.status = status;
+      }
+
+      if (typeof isFeatured === "boolean") {
+        updateDoc.isFeatured = isFeatured;
+      }
+
+      if (Object.keys(updateDoc).length === 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide status or isFeatured to update.",
+        });
+      }
+
+      const db = getDB();
+      const updatedListing = await db
+        .collection("listings")
+        .findOneAndUpdate(
+          { _id: new ObjectId(id) },
+          { $set: updateDoc },
+          { returnDocument: "after" }
+        );
+
+      if (!updatedListing) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Listing not found." });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Listing status updated successfully.",
+        data: updatedListing,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 
 
