@@ -10,6 +10,7 @@ import { createIndexes } from "./config/indexes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import listingsRoutes from "./modules/listings/listings.routes.js";
 import sellerApplicationsRoutes from "./modules/sellerApplications/sellerApplications.routes.js";
+import ordersRoutes from "./modules/orders/orders.routes.js";
 
 
 
@@ -62,6 +63,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/categories", categoriesRoutes);
 app.use("/api/listings", listingsRoutes);
 app.use("/api/seller-applications", sellerApplicationsRoutes);
+app.use("/api/orders", ordersRoutes);
 
 
 // 6. 404 handler for unknown routes
