@@ -11,6 +11,8 @@ import categoriesRoutes from "./modules/categories/categories.routes.js";
 import listingsRoutes from "./modules/listings/listings.routes.js";
 import sellerApplicationsRoutes from "./modules/sellerApplications/sellerApplications.routes.js";
 import ordersRoutes from "./modules/orders/orders.routes.js";
+import paymentsRoutes from "./modules/payments/payments.routes.js";
+
 
 
 
@@ -64,6 +66,8 @@ app.use("/api/categories", categoriesRoutes);
 app.use("/api/listings", listingsRoutes);
 app.use("/api/seller-applications", sellerApplicationsRoutes);
 app.use("/api/orders", ordersRoutes);
+app.use("/api/payments", paymentsRoutes);
+
 
 
 // 6. 404 handler for unknown routes

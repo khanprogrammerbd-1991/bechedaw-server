@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
-import { verifyAuth } from "../../middlewares/auth.middleware.js";
 import {
   verifyAuth,
   requireRole,
