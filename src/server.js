@@ -14,10 +14,7 @@ import ordersRoutes from "./modules/orders/orders.routes.js";
 import paymentsRoutes from "./modules/payments/payments.routes.js";
 import reviewsRoutes from "./modules/reviews/reviews.routes.js";
 import analyticsRoutes from "./modules/analytics/analytics.routes.js";
-
-
-
-
+import aiRoutes from "./modules/ai/ai.routes.js";
 
 
 
@@ -71,6 +68,7 @@ app.use("/api/orders", ordersRoutes);
 app.use("/api/payments", paymentsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/ai", aiRoutes);
 
 
 
