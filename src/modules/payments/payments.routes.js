@@ -92,7 +92,7 @@ router.post("/create-checkout-session", verifyAuth, async (req, res, next) => {
 // Buyer only: verify Stripe payment server-side and finalize order
 router.post("/verify", verifyAuth, async (req, res, next) => {
   try {
-    const { sessionId } = req.body;
+    const { sessionId } = req.body; // The sessionId from the Stripe Checkout session
 
     if (!sessionId || typeof sessionId !== "string" || !sessionId.trim()) {
       return res.status(400).json({
@@ -101,7 +101,7 @@ router.post("/verify", verifyAuth, async (req, res, next) => {
       });
     }
 
-    const session = await stripe.checkout.sessions.retrieve(sessionId.trim());
+    const session = await stripe.checkout.sessions.retrieve(sessionId.trim()); // Retrieve the session from Stripe
 
     if (!session || session.payment_status !== "paid") {
       return res.status(400).json({

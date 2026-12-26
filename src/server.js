@@ -12,6 +12,7 @@ import listingsRoutes from "./modules/listings/listings.routes.js";
 import sellerApplicationsRoutes from "./modules/sellerApplications/sellerApplications.routes.js";
 import ordersRoutes from "./modules/orders/orders.routes.js";
 import paymentsRoutes from "./modules/payments/payments.routes.js";
+import reviewsRoutes from "./modules/reviews/reviews.routes.js";
 
 
 
@@ -67,6 +68,7 @@ app.use("/api/listings", listingsRoutes);
 app.use("/api/seller-applications", sellerApplicationsRoutes);
 app.use("/api/orders", ordersRoutes);
 app.use("/api/payments", paymentsRoutes);
+app.use("/api/reviews", reviewsRoutes);
 
 
 
