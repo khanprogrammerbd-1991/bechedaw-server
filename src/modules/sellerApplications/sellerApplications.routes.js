@@ -186,6 +186,79 @@ router.patch(
   }
 );
 
+// Admin only: list users who registered directly with role="seller" and sellerStatus="pending"
+router.get("/pending-users", verifyAuth, requireRole("admin"), async (req, res, next) => {
+  try {
+    const db = getDB();
+    const sellers = await db
+      .collection("user")
+      .find(
+        { role: "seller", sellerStatus: "pending" },
+        { projection: { name: 1, email: 1, role: 1, sellerStatus: 1, createdAt: 1 } }
+      )
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      data: sellers,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Admin only: approve or reject a pending seller user directly
+router.patch(
+  "/pending-users/:id/status",
+  verifyAuth,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!ObjectId.isValid(id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid user ID.",
+        });
+      }
+
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Status must be 'approved' or 'rejected'.",
+        });
+      }
+
+      const db = getDB();
+      const result = await db.collection("user").updateOne(
+        { _id: new ObjectId(id), role: "seller" },
+        {
+          $set: {
+            sellerStatus: status,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+      if (result.matchedCount === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Seller user not found.",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: `Seller ${status} successfully.`,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 export default router;
  
