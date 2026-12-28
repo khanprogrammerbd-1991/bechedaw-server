@@ -66,6 +66,14 @@ const limiter = rateLimit({
 });
 app.use("/api", limiter);
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Bechedaw API is live",
+  });
+});
+
+
 // 5. Health check route
 app.get("/api/health", (req, res) => {
   res.status(200).json({
