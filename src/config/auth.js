@@ -11,12 +11,23 @@ export function getAuth() {
   }
 
   const db = getDB();
+  const isProduction = process.env.NODE_ENV === "production";
 
   authInstance = betterAuth({
     database: mongodbAdapter(db),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL,
-    trustedOrigins: [process.env.CLIENT_URL],
+    trustedOrigins: [process.env.CLIENT_URL, "http://localhost:3000"].filter(
+      Boolean
+    ),
+    advanced: {
+      useSecureCookies: isProduction,
+      defaultCookieAttributes: {
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+        httpOnly: true,
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 6,
@@ -50,7 +61,7 @@ export function getAuth() {
           expirationTime: "7d",
         },
       }),
-    ], 
+    ],
     databaseHooks: {
       user: {
         create: {
@@ -70,9 +81,7 @@ export function getAuth() {
         },
       },
     },
-
   });
-  
 
   return authInstance;
 }
